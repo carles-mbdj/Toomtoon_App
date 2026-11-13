@@ -8,7 +8,7 @@ Dernière mise à jour : 2026-10-30
 
 ## 🔴 Bloquant — rien ne marche en prod sans ça
 
-- [ ] **Hébergement backend** : tourne encore en local (`localhost`), aucun choix définitif (pistes : Render pour le backend, MongoDB Atlas pour la base).
+- [ ] **Hébergement backend** : `Dockerfile` et `render.yaml` prêts dans le dépôt (voir `docs/deployment-backend.md`), mais il reste à créer le cluster MongoDB Atlas et le service Render eux-mêmes (comptes externes, actions manuelles) — tourne encore en local (`localhost`) en attendant.
 - [ ] **Clés Stripe réelles** : `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` / `STRIPE_WEBHOOK_SECRET` vides dans `backend/.env`.
 - [ ] **SMTP configuré** : l'infrastructure d'envoi d'email existe (`backend/email_service.py`) mais `SMTP_HOST`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM_EMAIL` sont vides → aucun email n'est réellement envoyé (ni confirmation d'abonnement, ni réinitialisation de mot de passe, qui reste seulement loggée côté serveur).
 - [ ] **Clé Android RevenueCat réelle** (`goog_...`) à la place de la clé Test Store, une fois Google Play Console validé.
@@ -31,7 +31,7 @@ Dernière mise à jour : 2026-10-30
 - [ ] Pas de monitoring d'erreurs (Sentry ou équivalent) ni de logs structurés — juste du texte brut aujourd'hui.
 - [ ] Pas de sauvegardes de base de données prévues.
 - [ ] Pas de journal des actions admin (audit log).
-- [ ] Pas de Docker ni de déploiement automatisé (CI actuelle = tests + build, pas de déploiement).
+- [ ] Déploiement automatisé : le `Dockerfile`/`render.yaml` permettent un déploiement manuel ou via le dashboard Render, mais la CI (`.github/workflows/ci.yml`) ne déploie toujours rien automatiquement au push sur `main`.
 
 ## 🟢 Fonctionnalités reportées délibérément (pas des oublis)
 

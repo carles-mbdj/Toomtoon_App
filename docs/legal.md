@@ -78,7 +78,19 @@ Toom peut suspendre ou résilier un compte en cas de violation des présentes CG
 
 Toom met en œuvre des moyens raisonnables pour assurer la sécurité et le bon fonctionnement du Service, sans garantir l'absence totale d'erreurs ou d'interruptions. Toom ne saurait être tenue responsable des dommages indirects résultant de l'utilisation du Service, dans les limites permises par la loi applicable.
 
-## Article 10 — Droit applicable
+## Article 10 — Signalement de contenus illicites
+
+Conformément à l'article 6-I-5 de la loi n°2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique (LCEN), tout utilisateur peut signaler à Toom un commentaire ou contenu publié par un tiers qu'il estime illicite (notamment : apologie de crimes, incitation à la haine, contenu portant atteinte aux droits d'un tiers, contenu inapproprié au regard du jeune public pouvant fréquenter le Service).
+
+Ce signalement peut être adressé à editiontoom@gmail.com, en précisant la localisation du contenu signalé (série, épisode ou article concerné) et les motifs du signalement. Toom s'engage à examiner chaque signalement dans un délai raisonnable et à retirer ou rendre inaccessible, sans délai injustifié, tout contenu manifestement illicite.
+
+[À COMPLÉTER : un bouton ou mécanisme de signalement intégré directement à l'interface des commentaires n'existe pas encore à ce jour ; le signalement par email décrit ci-dessus constitue la solution actuellement disponible, dans l'attente de l'ajout d'un mécanisme de signalement intégré à l'application — voir la liste de points à trancher en fin de document.]
+
+## Article 11 — Modification des CGU
+
+Toom peut modifier les présentes CGU à tout moment, notamment pour refléter une évolution du Service, des fonctionnalités proposées ou de la réglementation applicable. En cas de modification substantielle, les utilisateurs en seront informés par un moyen approprié (notification dans l'application, email, ou message lors de la prochaine connexion). La version applicable est celle en vigueur à la date d'utilisation du Service ; la poursuite de l'utilisation du Service après notification d'une modification vaut acceptation des CGU modifiées.
+
+## Article 12 — Droit applicable
 
 Les présentes CGU sont soumises au droit français. En cas de litige, et après tentative de résolution amiable, les tribunaux compétents seront ceux déterminés par les règles de procédure civile applicables aux consommateurs.
 
@@ -166,19 +178,25 @@ En dehors du droit de rétractation (Article 7) et des cas de non-conformité du
 
 Pour les abonnements souscrits via Google Play ou Apple, voir Article 3.2 et 3.3 : la demande doit être adressée en priorité à la plateforme concernée.
 
-## Article 9 — Mineurs et moyens de paiement
+## Article 9 — Garantie légale de conformité des contenus numériques
+
+Conformément aux articles L224-25-12 et suivants du Code de la consommation, Toom est tenue, pendant toute la durée de l'abonnement, d'une garantie légale de conformité portant sur le Service fourni. En cas de défaut de conformité (notamment une indisponibilité prolongée et non annoncée de l'accès au contenu premium souscrit), l'utilisateur peut demander la mise en conformité du Service ; à défaut de mise en conformité possible ou réalisée dans un délai raisonnable, il peut obtenir une réduction du prix ou la résolution du contrat, dans les conditions prévues aux articles L224-25-12 et suivants du Code de la consommation.
+
+Cette garantie légale s'exerce en écrivant à editiontoom@gmail.com et s'applique indépendamment des remboursements accordés à la discrétion de Toom mentionnés à l'Article 8.
+
+## Article 10 — Mineurs et moyens de paiement
 
 Les achats effectués par un mineur doivent être autorisés par son représentant légal, titulaire du moyen de paiement utilisé. Toom ne vérifie pas l'identité ou la majorité du titulaire du moyen de paiement utilisé lors de l'achat ; il appartient au représentant légal de superviser l'usage des moyens de paiement mis à disposition d'un mineur, notamment via les contrôles parentaux proposés par Google Play et Apple App Store.
 
-## Article 10 — Médiation de la consommation
+## Article 11 — Médiation de la consommation
 
 Conformément à l'article L616-1 du Code de la consommation, en cas de litige non résolu directement avec Toom, l'utilisateur consommateur peut recourir gratuitement au service de médiation suivant :
 
 [À COMPLÉTER : nom, adresse et site web du médiateur de la consommation auquel Toom a adhéré. Cette adhésion est obligatoire pour toute entreprise vendant à des consommateurs en France et doit être mise en place avant commercialisation.]
 
-## Article 11 — Droit applicable
+## Article 12 — Droit applicable
 
-Les présentes CGV sont soumises au droit français.
+Les présentes CGV sont soumises au droit français. Toom peut modifier les présentes CGV, notamment en cas d'évolution de l'offre, des canaux de paiement proposés ou de la réglementation applicable ; la version applicable à un abonnement donné est celle en vigueur au moment de la souscription ou du renouvellement de cet abonnement.
 
 ---
 
@@ -229,6 +247,10 @@ Nous ne collectons pas de données de localisation précise, de données biomét
 
 Toom ne réalise à ce jour aucune prospection commerciale par email ni traitement à finalité publicitaire. [À COMPLÉTER si cela évolue, avec ajout d'une base légale de consentement spécifique.]
 
+La fourniture des données de compte (email, mot de passe) est nécessaire à la création d'un compte et à l'exécution du contrat avec Toom ; à défaut, la création de compte et l'accès aux fonctionnalités associées ne sont pas possibles. La consultation d'une partie du catalogue reste toutefois possible sans création de compte (voir Article 2 des CGU).
+
+Toom ne procède à aucune décision individuelle automatisée ni à aucun profilage produisant des effets juridiques à votre égard ou vous affectant de manière significative, au sens de l'article 22 du RGPD.
+
 ## Article 4 — Durées de conservation
 
 - **Compte utilisateur et données d'usage associées** : conservées pendant toute la durée d'utilisation du Service, jusqu'à suppression du compte par l'utilisateur ou par Toom. La suppression du compte entraîne la suppression immédiate de l'historique de lecture, des abonnements et des notifications liés à ce compte.
@@ -263,6 +285,8 @@ Lorsqu'un sous-traitant est situé hors de l'Union européenne, Toom veille à c
 ## Article 7 — Sécurité des données
 
 Toom met en œuvre des mesures techniques de sécurité, notamment : hachage des mots de passe (bcrypt), jetons d'authentification à durée de vie limitée et révocables, limitation du nombre de tentatives de connexion, chiffrement des échanges (HTTPS) [À COMPLÉTER une fois le certificat de production en place], et accès restreint aux fonctions d'administration.
+
+En cas de violation de données à caractère personnel présentant un risque pour vos droits et libertés, Toom s'engage à notifier la Commission Nationale de l'Informatique et des Libertés (CNIL) dans un délai de 72 heures après en avoir eu connaissance, conformément à l'article 33 du RGPD, et à vous en informer directement lorsque cette violation présente un risque élevé pour vos droits et libertés, conformément à l'article 34 du RGPD.
 
 ## Article 8 — Vos droits
 
@@ -303,7 +327,7 @@ Toom peut modifier la présente politique pour refléter une évolution du Servi
 # Points à vérifier ou décider avant publication
 
 **Juridique / formel**
-1. Nommer un médiateur de la consommation (obligatoire) et compléter l'Article 10 des CGV.
+1. Nommer un médiateur de la consommation (obligatoire) et compléter l'Article 11 des CGV.
 2. Fixer et harmoniser les tarifs des abonnements : le code contient actuellement **deux grilles tarifaires différentes** pour les mêmes formules (une dans le flux de paiement historique, une dans le flux d'abonnement Stripe Checkout) — à corriger avant de publier des prix précis.
 3. Décider si l'offre 12 mois est présentée comme reconductible tacitement chaque année ; si oui, mettre en place l'email d'information préalable obligatoire (article L215-1 du Code de la consommation) avant commercialisation.
 4. Dater officiellement chaque document et définir un processus de mise à jour (versioning, notification des utilisateurs en cas de changement substantiel).
@@ -320,3 +344,5 @@ Toom peut modifier la présente politique pour refléter une évolution du Servi
 
 **Site web**
 13. Préciser les cookies réellement déposés par toomcomics.com (hébergé chez IONOS, hors du périmètre de code analysé ici) pour compléter l'Article 10 de la politique de confidentialité.
+14. Mettre en place, dans l'interface des commentaires, un mécanisme de signalement de contenu illicite intégré à l'application (actuellement, seul un signalement par email est proposé — voir Article 10 des CGU).
+15. Décider si une page « Mentions légales » distincte doit être publiée sur le site toomcomics.com en complément des présents documents : les informations obligatoires au titre de l'article 6-III de la LCEN (identité de l'éditeur, hébergeur, directeur de publication) figurent déjà dans l'en-tête de ce document et dans l'Article 1 des CGU, mais une page dédiée et facilement accessible sur le site est l'usage courant et peut être exigée indépendamment des CGU.
