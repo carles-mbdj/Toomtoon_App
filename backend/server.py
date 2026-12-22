@@ -36,7 +36,13 @@ async def root():
 
 @api_router.get("/health")
 async def health_check():
-    return {"status": "healthy", "timestamp": datetime.utcnow().isoformat()}
+    try:
+        await config.client.admin.command("ping")
+        db_status = "connected"
+    except Exception as e:
+        config.logger.error(f"Health check: database ping failed: {e}")
+        raise HTTPException(status_code=503, detail="Database unavailable") from e
+    return {"status": "healthy", "database": db_status, "timestamp": datetime.utcnow().isoformat()}
 
 
 # Serve admin panel static files under /api/admin (to work with K8s ingress)
@@ -89,6 +95,12 @@ app.add_middleware(
 
 @app.on_event("startup")
 async def on_startup():
+    try:
+        await config.client.admin.command("ping")
+        config.logger.info(f"Connected to MongoDB (database={config.db.name})")
+    except Exception as e:
+        config.logger.error(f"Could not reach MongoDB at startup: {e}")
+
     await payments.initialize_stripe_products()
 
 
