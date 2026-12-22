@@ -15,7 +15,7 @@ Ce document décrit comment déployer le backend ToomToon en production. Le code
 1. Crée un compte sur [mongodb.com/cloud/atlas](https://www.mongodb.com/cloud/atlas) si pas déjà fait.
 2. Crée un cluster gratuit (M0), région **Europe** de préférence (Francfort/Ireland) pour limiter les transferts hors UE (cf. `docs/legal.md`).
 3. Dans *Database Access*, crée un utilisateur de base de données avec un mot de passe fort (différent du mot de passe Atlas lui-même).
-4. Dans *Network Access*, autorise l'accès depuis `0.0.0.0/0` (Render n'a pas d'IP sortante fixe sur le plan starter). C'est sûr tant que l'utilisateur et le mot de passe de l'étape 3 sont forts — Atlas exige l'authentification dans tous les cas.
+4. Dans *Network Access*, autorise l'accès depuis `0.0.0.0/0` (Render n'a pas d'IP sortante fixe, y compris sur le plan gratuit). C'est sûr tant que l'utilisateur et le mot de passe de l'étape 3 sont forts — Atlas exige l'authentification dans tous les cas.
 5. Récupère la chaîne de connexion (*Connect* → *Drivers* → Python) : elle ressemble à `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority`. C'est la valeur de `MONGO_URL`.
 
 ### 2. Créer le service sur Render
