@@ -3,11 +3,21 @@ import hmac
 from datetime import datetime, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 import config
 import image_storage
-from auth_utils import hash_password, issue_tokens, require_admin, verify_and_migrate_password
+from auth_utils import (
+    ADMIN_REFRESH_COOKIE,
+    clear_admin_auth_cookies,
+    hash_password,
+    issue_tokens,
+    require_admin,
+    revoke_refresh_token,
+    rotate_refresh_token,
+    set_admin_auth_cookies,
+    verify_and_migrate_password,
+)
 from models import Article, Episode, ImageUploadRequest, User, UserLogin, Webtoon
 from routers.payments import get_plan_by_id
 
@@ -33,8 +43,16 @@ async def upload_image(body: ImageUploadRequest, admin: User = Depends(require_a
 
 @router.post("/admin/login")
 @config.limiter.limit("10/minute")
-async def admin_login(request: Request, credentials: UserLogin):
-    """Special admin login endpoint"""
+async def admin_login(request: Request, response: Response, credentials: UserLogin):
+    """Special admin login endpoint.
+
+    The access/refresh tokens are never returned in the response body -
+    only set as HttpOnly cookies - so a script running in the admin panel
+    (XSS, a compromised dependency) can't read them out of the response
+    the way it could with localStorage. The mobile app is unaffected: it
+    authenticates via /auth/login instead, which still returns the tokens
+    in the body for the Authorization header it uses.
+    """
     # Check for default admin (constant-time comparison to avoid timing attacks)
     if credentials.email == config.ADMIN_EMAIL and hmac.compare_digest(credentials.password, config.ADMIN_PASSWORD):
         # Create or get admin user
@@ -51,13 +69,12 @@ async def admin_login(request: Request, credentials: UserLogin):
             admin = admin_dict
 
         token, refresh_token = await issue_tokens(admin["id"], admin["email"], True)
+        set_admin_auth_cookies(response, request, token, refresh_token)
         return {
             "id": admin["id"],
             "email": admin["email"],
             "username": admin.get("username", "Admin"),
             "is_admin": True,
-            "token": token,
-            "refresh_token": refresh_token
         }
 
     # Check database for admin user
@@ -68,14 +85,44 @@ async def admin_login(request: Request, credentials: UserLogin):
         raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
 
     token, refresh_token = await issue_tokens(user["id"], user["email"], True)
+    set_admin_auth_cookies(response, request, token, refresh_token)
     return {
         "id": user["id"],
         "email": user["email"],
         "username": user["username"],
         "is_admin": True,
-        "token": token,
-        "refresh_token": refresh_token
     }
+
+
+@router.post("/admin/refresh")
+async def admin_refresh(request: Request, response: Response):
+    """Exchange the admin_refresh_token cookie for a fresh access/refresh
+    pair, rotating both cookies. Mirrors /auth/refresh, but cookie-based
+    for the admin panel instead of taking the refresh token in the body."""
+    raw_token = request.cookies.get(ADMIN_REFRESH_COOKIE)
+    if not raw_token:
+        raise HTTPException(status_code=401, detail="Session expirée")
+
+    result = await rotate_refresh_token(raw_token)
+    if not result:
+        clear_admin_auth_cookies(response)
+        raise HTTPException(status_code=401, detail="Session expirée")
+
+    access_token, refresh_token = result
+    set_admin_auth_cookies(response, request, access_token, refresh_token)
+    return {"success": True}
+
+
+@router.post("/admin/logout")
+async def admin_logout(request: Request, response: Response):
+    """Revoke the admin_refresh_token cookie's token server-side and clear
+    both cookies. Mirrors /auth/logout, but reads the refresh token from
+    the cookie instead of the request body."""
+    raw_token = request.cookies.get(ADMIN_REFRESH_COOKIE)
+    if raw_token:
+        await revoke_refresh_token(raw_token)
+    clear_admin_auth_cookies(response)
+    return {"success": True}
 
 
 # ==================== ADMIN STATS ====================

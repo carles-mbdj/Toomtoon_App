@@ -37,11 +37,13 @@ interface CommentFilters {
   limit?: number;
 }
 
-// Auth
+// Auth - /admin/login, /admin/logout set/clear HttpOnly cookies server-side
+// (see backend/routers/admin.py); the token never appears in a response
+// body a script in the page could read, unlike the old localStorage flow.
 export const authApi = {
   login: (email: string, password: string) =>
-    api.post<{ id: string; email: string; username: string; is_admin: boolean; token: string; refresh_token: string }>('/admin/login', { email, password }),
-  logout: (refresh_token: string) => api.post('/auth/logout', { refresh_token }),
+    api.post<{ id: string; email: string; username: string; is_admin: boolean }>('/admin/login', { email, password }),
+  logout: () => api.post('/admin/logout'),
   getMe: () => api.get<AdminUser>('/auth/me'),
   changePassword: (current_password: string, new_password: string) =>
     api.put<{ success: boolean; message: string }>('/user/password', { current_password, new_password }),

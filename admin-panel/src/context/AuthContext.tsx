@@ -18,42 +18,51 @@ interface User {
 
 interface AuthContextType {
   user: User | null;
-  token: string | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(localStorage.getItem('admin_token'));
   const [isLoading, setIsLoading] = useState(true);
 
+  const logout = async () => {
+    // Best-effort: clears the HttpOnly cookies and revokes the refresh
+    // token server-side, but don't let a network error block signing out
+    // locally too.
+    await authApi.logout().catch(() => {});
+    localStorage.removeItem('admin_last_activity');
+    setUser(null);
+  };
+
+  // The session lives in an HttpOnly cookie the page can't read, so the
+  // only way to know "am I logged in" on load is to ask the backend.
   useEffect(() => {
     const checkAuth = async () => {
-      if (token) {
-        try {
-          const response = await authApi.getMe();
-          if (response.data.is_admin) {
-            setUser(response.data);
-          } else {
-            logout();
-          }
-        } catch {
-          logout();
+      try {
+        const response = await authApi.getMe();
+        if (response.data.is_admin) {
+          setUser(response.data);
+          markActivity();
+        } else {
+          setUser(null);
         }
+      } catch {
+        setUser(null);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
     checkAuth();
-  }, [token]);
+  }, []);
 
   // Idle session timeout: independent of the refresh token's own 30-day
   // lifetime, so an admin panel left open/unattended still gets signed out.
   useEffect(() => {
-    if (!token) return;
+    if (!user) return;
 
     const checkIdle = () => {
       const lastActivity = Number(localStorage.getItem('admin_last_activity')) || 0;
@@ -62,36 +71,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     };
     const interval = setInterval(checkIdle, IDLE_CHECK_INTERVAL_MS);
-    checkIdle();
     return () => clearInterval(interval);
-  }, [token]);
+  }, [user]);
 
   const login = async (email: string, password: string) => {
     const response = await authApi.login(email, password);
-    const { token, refresh_token, ...userData } = response.data;
-    localStorage.setItem('admin_token', token);
-    localStorage.setItem('admin_refresh_token', refresh_token);
     markActivity();
-    setToken(token);
-    setUser(userData);
-  };
-
-  const logout = () => {
-    const refreshToken = localStorage.getItem('admin_refresh_token');
-    if (refreshToken) {
-      // Best-effort: revoke server-side so the refresh token can't be used
-      // again, but don't block clearing the local session on it.
-      authApi.logout(refreshToken).catch(() => {});
-    }
-    localStorage.removeItem('admin_token');
-    localStorage.removeItem('admin_refresh_token');
-    localStorage.removeItem('admin_last_activity');
-    setToken(null);
-    setUser(null);
+    setUser(response.data);
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ user, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

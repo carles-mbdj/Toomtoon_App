@@ -17,4 +17,10 @@ COPY backend/ ./
 COPY --from=admin-build /app/admin-panel/dist /app/admin-panel/dist
 
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn server:app --host 0.0.0.0 --port ${PORT:-8000}"]
+# --proxy-headers makes uvicorn trust Render's X-Forwarded-Proto, so
+# request.url.scheme correctly reports "https" (Render terminates TLS at
+# its edge and forwards plain HTTP to the container) - the admin panel's
+# auth cookies rely on this to get the Secure flag in production. Safe to
+# trust unconditionally here since Render's router is the only thing that
+# can reach this container.
+CMD ["sh", "-c", "uvicorn server:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]

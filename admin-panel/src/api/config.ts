@@ -9,52 +9,45 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  // The session lives in the HttpOnly admin_access_token/admin_refresh_token
+  // cookies set by /admin/login (see backend/routers/admin.py) - this makes
+  // the browser attach them automatically, there is nothing to read or set
+  // in JS for auth itself.
   withCredentials: true,
 });
 
-// Every authenticated call counts as activity, so the idle-session timeout
-// (see AuthContext) only fires after a real period of inaction.
+// The only piece of session state left in localStorage - a timestamp, not
+// a credential - so the idle-session timeout (see AuthContext) can tell
+// whether the panel has been sitting unattended.
 export function markActivity(): void {
   localStorage.setItem('admin_last_activity', String(Date.now()));
 }
 
-// Add auth token to requests
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('admin_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-    markActivity();
-  }
+  markActivity();
   return config;
 });
 
-function clearSessionAndRedirect() {
-  localStorage.removeItem('admin_token');
-  localStorage.removeItem('admin_refresh_token');
+function redirectToLogin() {
   localStorage.removeItem('admin_last_activity');
   window.location.href = '/api/admin/login';
 }
 
 // Shared across concurrent 401s so a burst of requests triggers exactly one
-// refresh call instead of each racing to consume (and rotate out) the same
-// refresh token.
-let refreshPromise: Promise<string | null> | null = null;
+// refresh call instead of each racing to rotate out the same refresh token.
+let refreshPromise: Promise<boolean> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
-  const refreshToken = localStorage.getItem('admin_refresh_token');
-  if (!refreshToken) return null;
+async function refreshSession(): Promise<boolean> {
   try {
     // Plain axios, not `api`, so this call never goes through the
-    // interceptor below and can't trigger itself on failure.
-    const response = await axios.post<{ token: string; refresh_token: string }>(
-      `${API_BASE_URL}/auth/refresh`,
-      { refresh_token: refreshToken }
-    );
-    localStorage.setItem('admin_token', response.data.token);
-    localStorage.setItem('admin_refresh_token', response.data.refresh_token);
-    return response.data.token;
+    // interceptor below and can't trigger itself on failure. The refresh
+    // token travels as an HttpOnly cookie - withCredentials sends it
+    // automatically; the new cookies come back the same way, nothing to
+    // read or store here.
+    await axios.post(`${API_BASE_URL}/admin/refresh`, null, { withCredentials: true });
+    return true;
   } catch {
-    return null;
+    return false;
   }
 }
 
@@ -62,8 +55,8 @@ interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retried?: boolean;
 }
 
-// Handle 401/403 errors, transparently refreshing the access token once
-// before giving up and sending the admin back to the login page.
+// Handle 401/403 errors, transparently refreshing the session once before
+// giving up and sending the admin back to the login page.
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
@@ -82,19 +75,18 @@ api.interceptors.response.use(
     if (response.status === 401 && !requestConfig._retried) {
       requestConfig._retried = true;
       if (!refreshPromise) {
-        refreshPromise = refreshAccessToken().finally(() => {
+        refreshPromise = refreshSession().finally(() => {
           refreshPromise = null;
         });
       }
-      const newToken = await refreshPromise;
-      if (newToken) {
-        requestConfig.headers.Authorization = `Bearer ${newToken}`;
+      const refreshed = await refreshPromise;
+      if (refreshed) {
         return api(requestConfig);
       }
     }
 
     if (response.status === 401 || response.status === 403) {
-      clearSessionAndRedirect();
+      redirectToLogin();
     }
     return Promise.reject(error);
   }

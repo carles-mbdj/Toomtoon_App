@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from typing import Optional, Tuple
 
 import jwt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials
 
 import config
@@ -21,6 +21,40 @@ password_reset_tokens = {}
 # keeps the user signed in beyond that without re-entering credentials.
 ACCESS_TOKEN_LIFETIME = timedelta(minutes=30)
 REFRESH_TOKEN_LIFETIME = timedelta(days=30)
+
+# The admin panel (browser) authenticates via HttpOnly cookies instead of a
+# JS-readable Bearer token, so an XSS can't read the session out of
+# localStorage. The mobile app keeps using the Authorization header
+# unchanged (see get_current_user/require_admin below, which accept
+# either). Access cookie is scoped to the whole API (every admin-only
+# route needs it); the refresh cookie is scoped to the admin login/
+# refresh/logout endpoints only, since nothing else ever reads it.
+ADMIN_ACCESS_COOKIE = "admin_access_token"
+ADMIN_REFRESH_COOKIE = "admin_refresh_token"
+
+
+def set_admin_auth_cookies(response: Response, request: Request, access_token: str, refresh_token: str) -> None:
+    # Secure requires HTTPS; locally and in tests the request arrives over
+    # plain http, so hardcoding Secure=True would silently stop the browser
+    # (or httpx's cookie jar in tests) from ever sending the cookie back.
+    # Render terminates TLS and forwards X-Forwarded-Proto, which uvicorn is
+    # launched with --proxy-headers to honor, so this is True in production.
+    secure = request.url.scheme == "https"
+    response.set_cookie(
+        ADMIN_ACCESS_COOKIE, access_token,
+        httponly=True, secure=secure, samesite="strict",
+        max_age=int(ACCESS_TOKEN_LIFETIME.total_seconds()), path="/api",
+    )
+    response.set_cookie(
+        ADMIN_REFRESH_COOKIE, refresh_token,
+        httponly=True, secure=secure, samesite="strict",
+        max_age=int(REFRESH_TOKEN_LIFETIME.total_seconds()), path="/api/admin",
+    )
+
+
+def clear_admin_auth_cookies(response: Response) -> None:
+    response.delete_cookie(ADMIN_ACCESS_COOKIE, path="/api")
+    response.delete_cookie(ADMIN_REFRESH_COOKIE, path="/api/admin")
 
 
 def hash_password(password: str) -> str:
@@ -98,11 +132,24 @@ async def revoke_refresh_token(raw_token: str) -> None:
     await config.db.refresh_tokens.delete_one({"token_hash": _hash_refresh_token(raw_token)})
 
 
-async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(config.security)):
-    if not credentials:
+def _extract_access_token(request: Request, credentials: Optional[HTTPAuthorizationCredentials]) -> Optional[str]:
+    """The mobile app sends `Authorization: Bearer <token>`; the admin
+    panel instead relies on the HttpOnly admin_access_token cookie, which
+    carries the identical JWT and is checked here as a fallback."""
+    if credentials:
+        return credentials.credentials
+    return request.cookies.get(ADMIN_ACCESS_COOKIE)
+
+
+async def get_current_user(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials = Depends(config.security),
+):
+    token = _extract_access_token(request, credentials)
+    if not token:
         return None
     try:
-        payload = jwt.decode(credentials.credentials, config.JWT_SECRET, algorithms=[config.JWT_ALGORITHM])
+        payload = jwt.decode(token, config.JWT_SECRET, algorithms=[config.JWT_ALGORITHM])
         user = await config.db.users.find_one({"id": payload["user_id"]})
         if user:
             return User(**user)
@@ -111,11 +158,15 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(c
     return None
 
 
-async def require_admin(credentials: HTTPAuthorizationCredentials = Depends(config.security)):
-    if not credentials:
+async def require_admin(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials = Depends(config.security),
+):
+    token = _extract_access_token(request, credentials)
+    if not token:
         raise HTTPException(status_code=401, detail="Non authentifié")
     try:
-        payload = jwt.decode(credentials.credentials, config.JWT_SECRET, algorithms=[config.JWT_ALGORITHM])
+        payload = jwt.decode(token, config.JWT_SECRET, algorithms=[config.JWT_ALGORITHM])
         user = await config.db.users.find_one({"id": payload["user_id"]})
         if user and user.get("is_admin"):
             return User(**user)

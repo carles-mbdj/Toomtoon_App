@@ -89,10 +89,16 @@ async def test_logout_revokes_refresh_token(client):
     assert reuse.status_code == 401
 
 
-async def test_admin_login_returns_a_refresh_token(client, admin_token):
+async def test_admin_login_sets_httponly_cookies_not_body_tokens(client):
+    """Unlike /auth/login (mobile), /admin/login must never put the tokens
+    in a JS-readable place - see tests/test_admin_cookie_auth.py for the
+    full cookie-based login/refresh/logout flow."""
     response = await client.post(
         "/api/admin/login",
         json={"email": config.ADMIN_EMAIL, "password": config.ADMIN_PASSWORD},
     )
     assert response.status_code == 200, response.text
-    assert response.json()["refresh_token"]
+    assert "token" not in response.json()
+    assert "refresh_token" not in response.json()
+    assert response.cookies.get("admin_access_token")
+    assert response.cookies.get("admin_refresh_token")

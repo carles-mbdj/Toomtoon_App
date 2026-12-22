@@ -42,12 +42,24 @@ async def client():
 
 @pytest_asyncio.fixture
 async def admin_token(client):
+    """The admin panel now authenticates via an HttpOnly cookie instead of
+    a token in the response body (see routers/admin.py) - pull the same
+    JWT out of the cookie jar so every existing test exercising the
+    Authorization-header path (shared with the mobile app) keeps working
+    unchanged."""
     response = await client.post(
         "/api/admin/login",
         json={"email": config.ADMIN_EMAIL, "password": config.ADMIN_PASSWORD},
     )
     assert response.status_code == 200, response.text
-    return response.json()["token"]
+    token = response.cookies.get("admin_access_token")
+    assert token, "admin login did not set the admin_access_token cookie"
+    # This fixture's contract is "hand back a bearer token" - without this,
+    # the cookie would linger on the shared `client` and silently
+    # authenticate later requests in the same test that meant to be
+    # anonymous (e.g. "GET as a logged-out visitor").
+    client.cookies.clear()
+    return token
 
 
 @pytest_asyncio.fixture
