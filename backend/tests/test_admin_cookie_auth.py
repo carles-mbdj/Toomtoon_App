@@ -4,8 +4,12 @@ auth_utils.set_admin_auth_cookies/_extract_access_token and
 routers/admin.py's login/refresh/logout. The mobile app is untouched: it
 still uses /auth/login + an Authorization header, verified here too so a
 regression in one flow can't silently break the other."""
+import hashlib
+from datetime import datetime, timedelta
+
 import jwt as pyjwt
 
+import auth_utils
 import config
 
 
@@ -141,3 +145,50 @@ async def test_admin_logout_without_cookie_is_a_noop(client):
     call this defensively (e.g. on mount) without checking first."""
     response = await client.post("/api/admin/logout")
     assert response.status_code == 200
+
+
+async def _stored_expiry(fresh_db, raw_refresh_token):
+    token_hash = hashlib.sha256(raw_refresh_token.encode()).hexdigest()
+    stored = await fresh_db.refresh_tokens.find_one({"token_hash": token_hash})
+    assert stored, "refresh token not found in the database"
+    return stored["expires_at"]
+
+
+async def test_admin_refresh_token_expires_in_about_12_hours_not_30_days(client, fresh_db):
+    login = await _login_as_admin(client)
+    raw_refresh_token = login.cookies.get("admin_refresh_token")
+
+    expires_at = await _stored_expiry(fresh_db, raw_refresh_token)
+    lifetime = expires_at - datetime.utcnow()
+
+    assert lifetime <= auth_utils.ADMIN_REFRESH_TOKEN_LIFETIME
+    assert lifetime > auth_utils.ADMIN_REFRESH_TOKEN_LIFETIME - timedelta(minutes=1)
+
+
+async def test_admin_refresh_rotation_keeps_the_short_lifetime(client, fresh_db):
+    await _login_as_admin(client)
+    refresh = await client.post("/api/admin/refresh")
+    assert refresh.status_code == 200
+    rotated_refresh_token = refresh.cookies.get("admin_refresh_token")
+
+    expires_at = await _stored_expiry(fresh_db, rotated_refresh_token)
+    lifetime = expires_at - datetime.utcnow()
+
+    # Must stay short after rotation too, not silently fall back to the
+    # 30-day default used for regular users.
+    assert lifetime <= auth_utils.ADMIN_REFRESH_TOKEN_LIFETIME
+
+
+async def test_mobile_refresh_token_still_lasts_30_days(client, fresh_db):
+    """The shorter admin lifetime must not leak onto regular users."""
+    register = await client.post(
+        "/api/auth/register",
+        json={"email": "longsession@example.com", "password": "StrongPass1", "username": "longsession"},
+    )
+    assert register.status_code == 200, register.text
+    raw_refresh_token = register.json()["refresh_token"]
+
+    expires_at = await _stored_expiry(fresh_db, raw_refresh_token)
+    lifetime = expires_at - datetime.utcnow()
+
+    assert lifetime > timedelta(days=29)

@@ -21,6 +21,11 @@ password_reset_tokens = {}
 # keeps the user signed in beyond that without re-entering credentials.
 ACCESS_TOKEN_LIFETIME = timedelta(minutes=30)
 REFRESH_TOKEN_LIFETIME = timedelta(days=30)
+# Admin sessions are higher-value and, combined with the admin panel's own
+# 3-hour client-side idle timeout, there's no reason the underlying
+# credential should outlive a single working day even if kept continuously
+# active - unlike a regular user's 30-day "stay signed in" expectation.
+ADMIN_REFRESH_TOKEN_LIFETIME = timedelta(hours=12)
 
 # The admin panel (browser) authenticates via HttpOnly cookies instead of a
 # JS-readable Bearer token, so an XSS can't read the session out of
@@ -92,23 +97,30 @@ def _hash_refresh_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode()).hexdigest()
 
 
-async def create_refresh_token(user_id: str) -> str:
+async def create_refresh_token(user_id: str, is_admin: bool = False) -> str:
     """Issue a new opaque refresh token and store only its hash, so a
     database leak doesn't hand out directly usable tokens."""
     raw_token = secrets.token_urlsafe(48)
+    lifetime = ADMIN_REFRESH_TOKEN_LIFETIME if is_admin else REFRESH_TOKEN_LIFETIME
     await config.db.refresh_tokens.insert_one({
         "token_hash": _hash_refresh_token(raw_token),
         "user_id": user_id,
         "created_at": datetime.utcnow(),
-        "expires_at": datetime.utcnow() + REFRESH_TOKEN_LIFETIME,
+        "expires_at": datetime.utcnow() + lifetime,
     })
     return raw_token
 
 
 async def issue_tokens(user_id: str, email: str, is_admin: bool = False) -> Tuple[str, str]:
-    """Issue a fresh (access_token, refresh_token) pair for a user."""
+    """Issue a fresh (access_token, refresh_token) pair for a user.
+
+    is_admin controls the refresh token's lifetime too (see
+    ADMIN_REFRESH_TOKEN_LIFETIME) - rotate_refresh_token below passes the
+    stored user's own is_admin flag, so an admin's session stays short-lived
+    across rotations too, not just on the initial login.
+    """
     access_token = create_token(user_id, email, is_admin)
-    refresh_token = await create_refresh_token(user_id)
+    refresh_token = await create_refresh_token(user_id, is_admin)
     return access_token, refresh_token
 
 
