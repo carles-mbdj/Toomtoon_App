@@ -2,13 +2,12 @@
 
 Ce fichier liste ce qu'il reste à faire pour que ToomToon soit prêt à l'utilisation. Il est mis à jour à chaque session de travail : un point terminé est **retiré** de la liste, pas juste cochée — ce fichier ne doit contenir que ce qui reste à faire.
 
-Dernière mise à jour : 2026-10-30
+Dernière mise à jour : 2026-12-22
 
 ---
 
 ## 🔴 Bloquant — rien ne marche en prod sans ça
 
-- [ ] **Hébergement backend** : `Dockerfile` et `render.yaml` prêts dans le dépôt (voir `docs/deployment-backend.md`), mais il reste à créer le cluster MongoDB Atlas et le service Render eux-mêmes (comptes externes, actions manuelles) — tourne encore en local (`localhost`) en attendant.
 - [ ] **Clés Stripe réelles** : `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` / `STRIPE_WEBHOOK_SECRET` vides dans `backend/.env`.
 - [ ] **SMTP configuré** : l'infrastructure d'envoi d'email existe (`backend/email_service.py`) mais `SMTP_HOST`/`SMTP_USER`/`SMTP_PASSWORD`/`SMTP_FROM_EMAIL` sont vides → aucun email n'est réellement envoyé (ni confirmation d'abonnement, ni réinitialisation de mot de passe, qui reste seulement loggée côté serveur).
 - [ ] **Clé Android RevenueCat réelle** (`goog_...`) à la place de la clé Test Store, une fois Google Play Console validé.
@@ -24,6 +23,7 @@ Dernière mise à jour : 2026-10-30
 - [ ] Médiateur de la consommation pas encore désigné (obligatoire en France pour vendre à des consommateurs).
 - [ ] Aucune vérification d'âge ni consentement parental pour les mineurs (la collection jeunesse est accessible sans contrôle).
 - [ ] `delete_account` ne peut pas annuler un abonnement Google Play (Google est le marchand) — un avertissement est loggé pour le support, mais rien d'automatique.
+- [ ] Analyser les vulnérabilités npm du panel admin et corriger les critiques et hautes sans casser le build.
 
 ## 🟡 Qualité / dette technique
 
@@ -43,3 +43,5 @@ Dernière mise à jour : 2026-10-30
 ## Déjà fait (pour mémoire, retiré de la liste au fur et à mesure)
 
 Authentification sécurisée (bcrypt, JWT court + refresh token révocable, rate limiting), webhooks Stripe et RevenueCat vérifiés et testés, stockage image Cloudinary, suppression de compte qui annule aussi Stripe, consentement CGV explicite à l'achat, formulaire d'inscription validé (email, robustesse du mot de passe, confirmation), 53 tests automatisés côté backend.
+
+Hébergement backend opérationnel : cluster MongoDB Atlas `toomtoon-prod` (région Paris) et service Render déployés via `Dockerfile`/`render.yaml` (voir `docs/deployment-backend.md`), `/api/health` vérifie réellement la connexion Mongo. Base repartie propre (pas de migration des données de test locales) ; le compte admin se crée au premier login sur `/api/admin`.
