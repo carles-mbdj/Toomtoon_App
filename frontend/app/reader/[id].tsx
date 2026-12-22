@@ -9,6 +9,7 @@ import {
   Alert,
   StatusBar,
   Animated,
+  Linking,
   NativeSyntheticEvent,
   NativeScrollEvent,
 } from 'react-native';
@@ -19,6 +20,7 @@ import { Colors } from '../../src/constants/colors';
 import { LoadingSpinner } from '../../src/components/LoadingSpinner';
 import { getErrorMessage } from '../../src/utils/errors';
 import { useEpisode } from '../../src/hooks/queries';
+import { webtoonsApi } from '../../src/services/api';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const { width, height } = Dimensions.get('window');
@@ -90,6 +92,15 @@ export default function ReaderScreen() {
     scrollViewRef.current?.scrollTo({ y: 0, animated: true });
   };
 
+  const handleBuyBook = () => {
+    if (!episode?.book_purchase_url) return;
+    Linking.openURL(episode.book_purchase_url).catch(() => {
+      Alert.alert('Erreur', "Impossible d'ouvrir le lien d'achat");
+    });
+    // Fire-and-forget: a failed click count must never block opening the link.
+    webtoonsApi.recordBookLinkClick(episode.webtoon_id).catch(() => {});
+  };
+
   if (loading) {
     return <LoadingSpinner fullScreen text="Chargement de l'épisode..." />;
   }
@@ -154,6 +165,27 @@ export default function ReaderScreen() {
           <TouchableOpacity style={styles.nextButton} onPress={() => router.back()}>
             <Text style={styles.nextButtonText}>Retour au webtoon</Text>
           </TouchableOpacity>
+
+          {!!episode.book_purchase_url && (
+            <View style={styles.bookPromoCard}>
+              {!!episode.webtoon_cover_image && (
+                <Image
+                  source={{ uri: episode.webtoon_cover_image }}
+                  style={styles.bookPromoCover}
+                  contentFit="cover"
+                />
+              )}
+              <View style={styles.bookPromoTextContainer}>
+                <Text style={styles.bookPromoTitle}>Envie de le lire en papier ?</Text>
+                <TouchableOpacity style={styles.bookPromoButton} onPress={handleBuyBook}>
+                  <Ionicons name="book" size={18} color={Colors.white} />
+                  <Text style={styles.bookPromoButtonText}>
+                    {episode.book_purchase_button_text || 'Acheter le livre papier'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -363,6 +395,46 @@ const styles = StyleSheet.create({
   nextButtonText: {
     color: Colors.white,
     fontSize: 16,
+    fontWeight: '600',
+  },
+  bookPromoCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 32,
+    padding: 16,
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    width: '100%',
+    gap: 16,
+  },
+  bookPromoCover: {
+    width: 64,
+    height: 64 * (4 / 3),
+    borderRadius: 8,
+  },
+  bookPromoTextContainer: {
+    flex: 1,
+  },
+  bookPromoTitle: {
+    color: Colors.text,
+    fontSize: 15,
+    fontWeight: '600',
+    marginBottom: 10,
+  },
+  bookPromoButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: Colors.primary,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    alignSelf: 'flex-start',
+  },
+  bookPromoButtonText: {
+    color: Colors.white,
+    fontSize: 14,
     fontWeight: '600',
   },
 });

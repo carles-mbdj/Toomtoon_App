@@ -32,6 +32,11 @@ export interface Episode {
   is_free: boolean;
   release_date: string;
   views: number;
+  // Only populated by GET /episodes/{id}, pulled from the parent webtoon
+  // for the "buy the physical book" card at the end of the reader.
+  webtoon_cover_image?: string | null;
+  book_purchase_url?: string | null;
+  book_purchase_button_text?: string | null;
 }
 
 export interface RecentEpisode extends Episode {

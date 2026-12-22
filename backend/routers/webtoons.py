@@ -157,11 +157,25 @@ async def get_episode(
     # every time (see view_tracking.record_view).
     await view_tracking.record_view("episode", episode_id, current_user.id if current_user else None)
 
-    return ep
+    return {
+        **ep.dict(),
+        "webtoon_cover_image": webtoon.get("cover_image"),
+        "book_purchase_url": webtoon.get("book_purchase_url"),
+        "book_purchase_button_text": webtoon.get("book_purchase_button_text"),
+    }
 
 # Note: creating episodes is only exposed via the authenticated
 # /admin/episodes routes further below (require_admin). Do not re-add an
 # unauthenticated POST here.
+
+
+@router.post("/webtoons/{webtoon_id}/book-link-click")
+async def record_book_link_click(webtoon_id: str):
+    """Fire-and-forget counter so the admin can tell if the buy-the-book
+    button in the reader is actually being used. No auth required: an
+    anonymous reader can click it too, and it's not sensitive data."""
+    await config.db.webtoons.update_one({"id": webtoon_id}, {"$inc": {"book_link_clicks": 1}})
+    return {"success": True}
 
 
 # ==================== GENRE ROUTES ====================

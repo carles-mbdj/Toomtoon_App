@@ -18,6 +18,9 @@ export interface Webtoon {
   created_at: string;
   total_episodes: number;
   views: number;
+  book_purchase_url?: string | null;
+  book_purchase_button_text?: string | null;
+  book_link_clicks: number;
 }
 
 export interface WebtoonInput {
@@ -30,6 +33,8 @@ export interface WebtoonInput {
   status: WebtoonStatus;
   diffusion_day?: string;
   is_featured: boolean;
+  book_purchase_url?: string;
+  book_purchase_button_text?: string;
 }
 
 export interface Episode {

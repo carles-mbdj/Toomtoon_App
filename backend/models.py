@@ -127,6 +127,12 @@ class Webtoon(BaseModel):
     created_at: datetime = Field(default_factory=datetime.utcnow)
     total_episodes: int = 0
     views: int = 0
+    # Optional link to buy the physical book on the company's own store
+    # (external to the app - see reader end-of-episode card). Exempt from
+    # Google Play Billing since it's a physical good, not digital content.
+    book_purchase_url: Optional[str] = None
+    book_purchase_button_text: Optional[str] = None
+    book_link_clicks: int = 0
 
 class WebtoonCreate(BaseModel):
     title: str
@@ -138,6 +144,8 @@ class WebtoonCreate(BaseModel):
     status: str = "ongoing"
     diffusion_day: Optional[str] = None
     is_featured: bool = False
+    book_purchase_url: Optional[str] = None
+    book_purchase_button_text: Optional[str] = None
 
 class WebtoonUpdate(BaseModel):
     title: Optional[str] = None
@@ -149,6 +157,8 @@ class WebtoonUpdate(BaseModel):
     status: Optional[str] = None
     diffusion_day: Optional[str] = None
     is_featured: Optional[bool] = None
+    book_purchase_url: Optional[str] = None
+    book_purchase_button_text: Optional[str] = None
 
 class Genre(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))

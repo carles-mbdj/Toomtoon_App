@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Star } from 'lucide-react';
+import { ArrowLeft, BookOpen, Save, Star } from 'lucide-react';
 import type { WebtoonInput } from '../types';
 import { getErrorMessage } from '../utils/errors';
 import { ImageUpload } from '../components/ImageUpload';
@@ -28,6 +28,8 @@ export const WebtoonForm: React.FC = () => {
     status: 'ongoing',
     diffusion_day: 'lundi',
     is_featured: false,
+    book_purchase_url: '',
+    book_purchase_button_text: '',
   });
 
   const genresQuery = useGenres();
@@ -53,6 +55,8 @@ export const WebtoonForm: React.FC = () => {
       status: webtoon.status,
       diffusion_day: webtoon.diffusion_day ?? 'lundi',
       is_featured: webtoon.is_featured || false,
+      book_purchase_url: webtoon.book_purchase_url ?? '',
+      book_purchase_button_text: webtoon.book_purchase_button_text ?? '',
     });
   }, [webtoonQuery.data]);
 
@@ -257,6 +261,51 @@ export const WebtoonForm: React.FC = () => {
                 />
               </div>
             </label>
+          </div>
+
+          {/* Book purchase link */}
+          <div className="bg-[var(--surface-light)] rounded-xl p-4 space-y-4">
+            <div className="flex items-center gap-3">
+              <BookOpen size={20} className="text-[var(--text-muted)]" />
+              <div>
+                <span className="text-[var(--text)] font-medium">Livre papier (optionnel)</span>
+                <p className="text-sm text-[var(--text-muted)]">
+                  Affiche un encart "Acheter le livre" en fin d'épisode dans l'app, qui ouvre ce lien.
+                  Laisser vide pour ne rien afficher.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                  Lien d'achat du livre
+                </label>
+                <input
+                  type="url"
+                  value={form.book_purchase_url}
+                  onChange={(e) => setForm({ ...form, book_purchase_url: e.target.value })}
+                  placeholder="https://toomcomics.com/boutique/..."
+                  className="w-full px-4 py-3 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[var(--text-secondary)] mb-2">
+                  Texte du bouton
+                </label>
+                <input
+                  type="text"
+                  value={form.book_purchase_button_text}
+                  onChange={(e) => setForm({ ...form, book_purchase_button_text: e.target.value })}
+                  placeholder="Acheter le livre papier"
+                  className="w-full px-4 py-3 bg-[var(--surface)] border border-[var(--border)] rounded-xl text-[var(--text)] focus:outline-none focus:border-[var(--primary)]"
+                />
+              </div>
+            </div>
+            {isEditing && (
+              <p className="text-sm text-[var(--text-muted)]">
+                Clics sur le bouton : <span className="text-[var(--text)] font-medium">{webtoonQuery.data?.book_link_clicks ?? 0}</span>
+              </p>
+            )}
           </div>
 
           <div className="flex justify-end gap-4 pt-4">

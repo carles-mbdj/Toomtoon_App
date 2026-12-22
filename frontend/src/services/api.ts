@@ -144,6 +144,7 @@ export const webtoonsApi = {
     api.get<Webtoon[]>('/webtoons', { params }),
   getFeatured: () => api.get<Webtoon[]>('/webtoons/featured'),
   getById: (id: string) => api.get<Webtoon>(`/webtoons/${id}`),
+  recordBookLinkClick: (id: string) => api.post(`/webtoons/${id}/book-link-click`),
 };
 
 // Episodes API

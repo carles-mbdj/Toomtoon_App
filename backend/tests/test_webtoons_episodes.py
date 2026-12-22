@@ -115,3 +115,49 @@ async def test_webtoon_views_deduped_per_logged_in_user(client, admin_headers, u
     # A different (anonymous) viewer still counts.
     third = await client.get(f"/api/webtoons/{webtoon['id']}")
     assert third.json()["views"] == 2
+
+
+async def test_episode_includes_book_purchase_fields_from_webtoon(client, admin_headers):
+    """The buy-the-book card in the reader needs the webtoon's purchase
+    link/button text/cover, so GET /episodes/{id} must carry them even
+    though they live on the webtoon document, not the episode."""
+    webtoon = await create_webtoon(
+        client,
+        admin_headers,
+        cover_image="https://example.com/cover.jpg",
+        book_purchase_url="https://toomcomics.com/boutique/le-royaume-de-kush",
+        book_purchase_button_text="Acheter le tome 1",
+    )
+    episode = await create_episode(client, admin_headers, webtoon["id"], number=1, is_free=True)
+
+    response = await client.get(f"/api/episodes/{episode['id']}")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["webtoon_cover_image"] == "https://example.com/cover.jpg"
+    assert body["book_purchase_url"] == "https://toomcomics.com/boutique/le-royaume-de-kush"
+    assert body["book_purchase_button_text"] == "Acheter le tome 1"
+
+
+async def test_episode_omits_book_purchase_fields_when_not_set(client, admin_headers):
+    webtoon = await create_webtoon(client, admin_headers)
+    episode = await create_episode(client, admin_headers, webtoon["id"], number=1, is_free=True)
+
+    response = await client.get(f"/api/episodes/{episode['id']}")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["book_purchase_url"] is None
+    assert body["book_purchase_button_text"] is None
+
+
+async def test_book_link_click_increments_counter_without_auth(client, admin_headers):
+    webtoon = await create_webtoon(client, admin_headers)
+    assert webtoon["book_link_clicks"] == 0
+
+    first = await client.post(f"/api/webtoons/{webtoon['id']}/book-link-click")
+    assert first.status_code == 200
+
+    second = await client.post(f"/api/webtoons/{webtoon['id']}/book-link-click")
+    assert second.status_code == 200
+
+    updated = await client.get(f"/api/webtoons/{webtoon['id']}")
+    assert updated.json()["book_link_clicks"] == 2
