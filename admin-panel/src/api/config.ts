@@ -28,9 +28,37 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-function redirectToLogin() {
+// These three calls manage the session itself - a 401 from any of them is
+// an ordinary, expected outcome (not signed in, or the refresh token has
+// genuinely expired/been revoked) that their own callers already handle
+// (Login.tsx's catch block, AuthContext's getMe() falling back to
+// user=null). They must never trigger a silent-refresh attempt or a
+// redirect: that chain - me 401 -> refresh 401 -> redirect -> page reload
+// -> me 401 again - was a real production bug where a logged-out visitor
+// on /login reloaded in an infinite loop.
+const AUTH_ENDPOINTS = ['/admin/login', '/admin/refresh', '/auth/me'];
+
+// The admin panel has no router instance reachable from outside React, so
+// AuthProvider registers itself here with the `navigate` it gets from
+// react-router - mirrors the mobile app's api.ts/authStore split. Falls
+// back to a hard redirect only if nothing has registered yet (shouldn't
+// happen in practice, since AuthProvider mounts at the app root).
+let onAuthFailure: (() => void) | null = null;
+export function setOnAuthFailure(callback: () => void): void {
+  onAuthFailure = callback;
+}
+
+function handleAuthFailure() {
   localStorage.removeItem('admin_last_activity');
-  window.location.href = '/api/admin/login';
+  // Never act while already on the login page - there is nothing to
+  // redirect away from, and the login form's own error handling owns
+  // whatever just failed.
+  if (window.location.pathname.endsWith('/login')) return;
+  if (onAuthFailure) {
+    onAuthFailure();
+  } else {
+    window.location.href = '/api/admin/login';
+  }
 }
 
 // Shared across concurrent 401s so a burst of requests triggers exactly one
@@ -64,11 +92,7 @@ api.interceptors.response.use(
     const requestConfig = config as RetryableRequestConfig | undefined;
     if (!response || !requestConfig) return Promise.reject(error);
 
-    // The login call's own 401 (wrong email/password) is not a session
-    // expiry - it must reach Login.tsx's catch block so the error toast
-    // can show, instead of being swallowed by a redirect to the very page
-    // the admin is already on.
-    if (requestConfig.url === '/admin/login') {
+    if (AUTH_ENDPOINTS.includes(requestConfig.url ?? '')) {
       return Promise.reject(error);
     }
 
@@ -86,7 +110,7 @@ api.interceptors.response.use(
     }
 
     if (response.status === 401 || response.status === 403) {
-      redirectToLogin();
+      handleAuthFailure();
     }
     return Promise.reject(error);
   }

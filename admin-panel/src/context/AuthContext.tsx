@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { authApi } from '../api/services';
-import { markActivity } from '../api/config';
+import { markActivity, setOnAuthFailure } from '../api/config';
 
 // After this long with no authenticated request, the admin is signed out
 // client-side even if the refresh token itself is still valid - an admin
@@ -28,6 +29,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const navigate = useNavigate();
 
   const logout = async () => {
     // Best-effort: clears the HttpOnly cookies and revokes the refresh
@@ -37,6 +39,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     localStorage.removeItem('admin_last_activity');
     setUser(null);
   };
+
+  // Registers this as the handler the axios interceptor (api/config.ts)
+  // calls when an authenticated request 401s and a silent refresh fails -
+  // a real session expiry, as opposed to the ordinary "not logged in yet"
+  // 401 the initial checkAuth() below handles itself. Using the router's
+  // navigate instead of window.location avoids a full page reload.
+  useEffect(() => {
+    setOnAuthFailure(() => {
+      setUser(null);
+      navigate('/login', { replace: true });
+    });
+  }, [navigate]);
 
   // The session lives in an HttpOnly cookie the page can't read, so the
   // only way to know "am I logged in" on load is to ask the backend.
