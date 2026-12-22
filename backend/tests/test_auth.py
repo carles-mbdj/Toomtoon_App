@@ -1,4 +1,5 @@
 import config
+import email_service
 
 
 async def test_health_check(client):
@@ -172,6 +173,49 @@ async def test_update_profile_rejects_email_already_used_different_case(client, 
         headers=other_headers,
     )
     assert response.status_code == 409
+
+
+async def test_forgot_password_sends_the_reset_code_by_email(client, monkeypatch):
+    import auth_utils
+
+    await client.post(
+        "/api/auth/register",
+        json={"email": "resetme@example.com", "password": "StrongPass1", "username": "resetme"},
+    )
+
+    sent = []
+
+    async def fake_send_email_async(to_email, subject, body_text):
+        sent.append((to_email, subject, body_text))
+
+    monkeypatch.setattr(email_service, "send_email_async", fake_send_email_async)
+
+    response = await client.post("/api/auth/forgot-password", json={"email": "resetme@example.com"})
+    assert response.status_code == 200
+
+    assert len(sent) == 1
+    to_email, subject, body_text = sent[0]
+    assert to_email == "resetme@example.com"
+
+    actual_code = auth_utils.password_reset_tokens["resetme@example.com"]["code"]
+    assert actual_code in body_text
+    # The code must never appear anywhere in the HTTP response itself -
+    # only in the email - or anyone could reset any account by just
+    # calling this endpoint.
+    assert actual_code not in response.text
+
+
+async def test_forgot_password_for_unknown_email_sends_no_email(client, monkeypatch):
+    sent = []
+
+    async def fake_send_email_async(to_email, subject, body_text):
+        sent.append((to_email, subject, body_text))
+
+    monkeypatch.setattr(email_service, "send_email_async", fake_send_email_async)
+
+    response = await client.post("/api/auth/forgot-password", json={"email": "nobody-here@example.com"})
+    assert response.status_code == 200
+    assert sent == []
 
 
 async def test_change_password_success_allows_login_with_new_password(client, user_headers):

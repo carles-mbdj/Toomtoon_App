@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pymongo.errors import DuplicateKeyError
 
 import config
+import email_service
 from auth_utils import (
     get_current_user,
     hash_password,
@@ -138,10 +139,22 @@ async def forgot_password(request: Request, reset_request: PasswordResetRequest)
         "expires": datetime.utcnow() + timedelta(minutes=15)
     }
 
-    # TODO: send the code by email once an email service is integrated.
-    # Until then it is only logged server-side - it must never be returned
-    # in the API response, as that would let anyone reset any account.
+    # The code must never be returned in the API response - that would let
+    # anyone reset any account. It's also logged server-side as a fallback
+    # for as long as SMTP isn't configured (email_service.send_email_async
+    # is a no-op, logged, when that's the case - see email_service.py).
     config.logger.info(f"Password reset code for {reset_request.email}: {reset_code}")
+    await email_service.send_email_async(
+        to_email=reset_request.email,
+        subject="Code de réinitialisation de votre mot de passe ToomToon",
+        body_text=(
+            f"Bonjour,\n\n"
+            f"Voici votre code de réinitialisation de mot de passe : {reset_code}\n\n"
+            "Ce code est valable 15 minutes. Si vous n'êtes pas à l'origine de cette "
+            "demande, vous pouvez ignorer cet email.\n\n"
+            "L'équipe ToomToon"
+        ),
+    )
 
     return {
         "success": True,
