@@ -38,8 +38,10 @@ db = client[os.environ.get('DB_NAME', 'toomtoon_db')]
 JWT_SECRET = os.environ.get('JWT_SECRET', secrets.token_hex(32))
 JWT_ALGORITHM = "HS256"
 
-# Admin credentials - must be set via environment variables, no weak default
-ADMIN_EMAIL = os.environ['ADMIN_EMAIL']
+# Admin credentials - must be set via environment variables, no weak default.
+# Email is normalized the same way as every other user email (see
+# models.normalize_email), so a login still matches regardless of case.
+ADMIN_EMAIL = os.environ['ADMIN_EMAIL'].strip().lower()
 ADMIN_PASSWORD = os.environ['ADMIN_PASSWORD']
 
 # Stripe Configuration

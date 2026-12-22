@@ -3,6 +3,7 @@ import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pymongo.errors import DuplicateKeyError
 
 import config
 from auth_utils import (
@@ -23,6 +24,7 @@ from models import (
     UserLogin,
     UserResponse,
     UserUpdate,
+    normalize_email,
     validate_password_strength,
 )
 from stripe_checkout import cancel_subscription
@@ -38,7 +40,7 @@ async def register(request: Request, user_data: UserCreate):
     # Check if email exists
     existing = await config.db.users.find_one({"email": user_data.email})
     if existing:
-        raise HTTPException(status_code=400, detail="Email déjà utilisé")
+        raise HTTPException(status_code=409, detail="Un compte existe déjà avec cette adresse")
 
     # Create user
     user = User(
@@ -48,7 +50,12 @@ async def register(request: Request, user_data: UserCreate):
     user_dict = user.dict()
     user_dict["password_hash"] = hash_password(user_data.password)
 
-    await config.db.users.insert_one(user_dict)
+    try:
+        await config.db.users.insert_one(user_dict)
+    except DuplicateKeyError:
+        # Two registrations for the same (normalized) email raced past the
+        # find_one check above - the unique index is the actual guard.
+        raise HTTPException(status_code=409, detail="Un compte existe déjà avec cette adresse")
 
     token, refresh_token = await issue_tokens(user.id, user.email)
     return UserResponse(
@@ -144,6 +151,7 @@ async def forgot_password(request: Request, reset_request: PasswordResetRequest)
 @router.post("/auth/verify-reset-code")
 async def verify_reset_code(email: str, code: str):
     """Verify the reset code"""
+    email = normalize_email(email)
     if email not in password_reset_tokens:
         raise HTTPException(status_code=400, detail="Code invalide ou expiré")
 
@@ -165,6 +173,7 @@ async def reset_password(email: str, code: str, new_password: str):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
+    email = normalize_email(email)
     if email not in password_reset_tokens:
         raise HTTPException(status_code=400, detail="Code invalide ou expiré")
 
@@ -202,10 +211,14 @@ async def update_profile(
     if "email" in update_dict:
         existing = await config.db.users.find_one({"email": update_dict["email"], "id": {"$ne": current_user.id}})
         if existing:
-            raise HTTPException(status_code=400, detail="Email déjà utilisé")
+            raise HTTPException(status_code=409, detail="Un compte existe déjà avec cette adresse")
 
     if update_dict:
-        await config.db.users.update_one({"id": current_user.id}, {"$set": update_dict})
+        try:
+            await config.db.users.update_one({"id": current_user.id}, {"$set": update_dict})
+        except DuplicateKeyError:
+            # Raced past the find_one check above against the unique index.
+            raise HTTPException(status_code=409, detail="Un compte existe déjà avec cette adresse")
 
     updated_user = await config.db.users.find_one({"id": current_user.id})
     return UserResponse(**updated_user)

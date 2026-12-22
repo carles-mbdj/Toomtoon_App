@@ -54,7 +54,38 @@ async def test_register_duplicate_email_rejected(client):
     assert first.status_code == 200
 
     second = await client.post("/api/auth/register", json=payload)
-    assert second.status_code == 400
+    assert second.status_code == 409
+
+
+async def test_register_duplicate_email_rejected_different_case(client):
+    """Emails are normalized (stripped + lowercased), so a different case
+    or surrounding whitespace must still be treated as the same account."""
+    first = await client.post(
+        "/api/auth/register",
+        json={"email": "Test@example.com", "password": "StrongPass1", "username": "testuser"},
+    )
+    assert first.status_code == 200
+
+    second = await client.post(
+        "/api/auth/register",
+        json={"email": " test@EXAMPLE.com ", "password": "StrongPass1", "username": "testuser2"},
+    )
+    assert second.status_code == 409
+
+
+async def test_register_normalizes_email_for_login(client):
+    register = await client.post(
+        "/api/auth/register",
+        json={"email": "Dana@Example.com", "password": "StrongPass1", "username": "dana"},
+    )
+    assert register.status_code == 200, register.text
+    assert register.json()["email"] == "dana@example.com"
+
+    login = await client.post(
+        "/api/auth/login",
+        json={"email": "dana@example.com", "password": "StrongPass1"},
+    )
+    assert login.status_code == 200, login.text
 
 
 async def test_login_wrong_password_rejected(client):
@@ -120,6 +151,27 @@ async def test_change_password_requires_correct_current_password(client, user_he
         headers=user_headers,
     )
     assert response.status_code == 400
+
+
+async def test_update_profile_rejects_email_already_used_different_case(client, user_headers):
+    """reader@example.com is taken by the user_headers fixture - trying to
+    switch another account's email to a different-case match must fail."""
+    await client.post(
+        "/api/auth/register",
+        json={"email": "other@example.com", "password": "StrongPass1", "username": "other"},
+    )
+    other_login = await client.post(
+        "/api/auth/login",
+        json={"email": "other@example.com", "password": "StrongPass1"},
+    )
+    other_headers = {"Authorization": f"Bearer {other_login.json()['token']}"}
+
+    response = await client.put(
+        "/api/user/profile",
+        json={"email": "Reader@Example.com"},
+        headers=other_headers,
+    )
+    assert response.status_code == 409
 
 
 async def test_change_password_success_allows_login_with_new_password(client, user_headers):

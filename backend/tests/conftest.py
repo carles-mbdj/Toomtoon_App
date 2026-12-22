@@ -21,6 +21,10 @@ async def fresh_db(monkeypatch):
     a real database and never leak state between each other."""
     mock_client = AsyncMongoMockClient()
     mock_db = mock_client["toomtoon_test"]
+    # Mirrors the unique index server.py creates on startup (which never
+    # runs in tests, since the ASGI transport below doesn't trigger
+    # lifespan events) so the DuplicateKeyError safety net is exercised too.
+    await mock_db.users.create_index("email", unique=True)
     monkeypatch.setattr(config, "db", mock_db)
     # The rate limiter's in-memory storage is process-global, not per-test,
     # so reset it too or login/register calls in one test could exhaust the

@@ -100,6 +100,15 @@ async def on_startup():
     except Exception as e:
         config.logger.error(f"Could not reach MongoDB at startup: {e}")
 
+    try:
+        # create_index is idempotent - re-running this on every startup is a
+        # no-op once the index exists. It only fails if duplicate emails
+        # already exist in the collection, in which case those must be
+        # resolved first; log and keep starting up rather than crashing.
+        await config.db.users.create_index("email", unique=True)
+    except Exception as e:
+        config.logger.error(f"Could not create unique index on users.email: {e}")
+
     await payments.initialize_stripe_products()
 
 

@@ -8,6 +8,14 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 
 # ==================== USERS ====================
 
+def normalize_email(email: str) -> str:
+    """Case/whitespace-insensitive email storage and lookup - applied
+    everywhere an email is read from the client (register, login, password
+    reset, profile update, admin login) so "Test@x.com" and "test@x.com"
+    are always treated as the same account."""
+    return email.strip().lower()
+
+
 def validate_password_strength(password: str) -> str:
     """Shared by every model that sets a password, so the rule can't
     drift between register/change-password/reset-password."""
@@ -25,6 +33,11 @@ class UserCreate(BaseModel):
     password: str
     username: str = Field(min_length=3, max_length=30)
 
+    @field_validator("email")
+    @classmethod
+    def _normalize_email(cls, v: str) -> str:
+        return normalize_email(v)
+
     @field_validator("password")
     @classmethod
     def _validate_password(cls, v: str) -> str:
@@ -33,6 +46,11 @@ class UserCreate(BaseModel):
 class UserLogin(BaseModel):
     email: EmailStr
     password: str
+
+    @field_validator("email")
+    @classmethod
+    def _normalize_email(cls, v: str) -> str:
+        return normalize_email(v)
 
 class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -63,6 +81,11 @@ class UserUpdate(BaseModel):
     notifications_enabled: Optional[bool] = None
     language: Optional[str] = None
 
+    @field_validator("email")
+    @classmethod
+    def _normalize_email(cls, v: Optional[str]) -> Optional[str]:
+        return normalize_email(v) if v is not None else v
+
 class PasswordChange(BaseModel):
     current_password: str
     new_password: str
@@ -74,6 +97,11 @@ class PasswordChange(BaseModel):
 
 class PasswordResetRequest(BaseModel):
     email: EmailStr
+
+    @field_validator("email")
+    @classmethod
+    def _normalize_email(cls, v: str) -> str:
+        return normalize_email(v)
 
 class RefreshTokenRequest(BaseModel):
     refresh_token: str
