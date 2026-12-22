@@ -2,6 +2,7 @@ services:
   - type: web
     name: toomtoon-backend
     runtime: docker
+    region: frankfurt
     dockerfilePath: ./Dockerfile
     dockerContext: .
     plan: free
