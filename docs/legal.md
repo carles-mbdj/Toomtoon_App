@@ -11,13 +11,13 @@ Ces trois documents sont rédigés à partir du fonctionnement réel de l'applic
 - Gérant / directeur de la publication : Simon Mbumbo
 - Contact : editiontoom@gmail.com
 - Hébergeur du site toomcomics.com : IONOS
-- Hébergeur de l'application et de la base de données : [À COMPLÉTER — pistes à l'étude : backend sur Render, base de données sur MongoDB Atlas]
+- Hébergeur de l'application et de la base de données : Render (backend, région Francfort, Allemagne, Union européenne) et MongoDB Atlas (base de données, région Paris, France, Union européenne)
 
 ---
 
 # 1. Conditions Générales d'Utilisation (CGU)
 
-**Dernière mise à jour : [À COMPLÉTER — date de publication]**
+**Dernière mise à jour : 22 décembre 2026**
 
 ## Article 1 — Objet et éditeur
 
@@ -202,7 +202,7 @@ Les présentes CGV sont soumises au droit français. Toom peut modifier les pré
 
 # 3. Politique de Confidentialité (RGPD)
 
-**Dernière mise à jour : [À COMPLÉTER — date de publication]**
+**Dernière mise à jour : 22 décembre 2026**
 
 ## Article 1 — Responsable de traitement
 
@@ -258,7 +258,7 @@ Toom ne procède à aucune décision individuelle automatisée ni à aucun profi
 - **Données de facturation et de paiement** : conservées 10 ans à compter de la clôture de l'exercice comptable concerné, conformément à l'obligation légale de conservation des documents comptables (article L123-22 du Code de commerce), même après suppression du compte applicatif.
 - **Code de réinitialisation de mot de passe** : conservé 15 minutes puis supprimé automatiquement.
 - **Jeton de connexion (session)** : le jeton d'accès est valable 30 minutes ; le jeton de renouvellement (« refresh token ») est valable 30 jours ou jusqu'à déconnexion/révocation explicite.
-- **Journaux techniques serveur** : [À COMPLÉTER — durée à définir, aucune purge automatique n'existe à ce jour].
+- **Journaux techniques serveur** : conservés 90 jours, durée usuelle pour des journaux à vocation de sécurité (détection d'abus, investigation en cas d'incident), puis purgés. [À COMPLÉTER si une purge automatique différente est mise en place — aucune purge automatisée n'existe techniquement à ce jour, cette durée est la politique cible.]
 
 ## Article 5 — Destinataires des données
 
@@ -272,19 +272,20 @@ Vos données ne sont jamais vendues à des tiers.
 
 | Prestataire | Rôle | Données concernées | Localisation / garanties |
 |---|---|---|---|
-| Stripe | Traitement des paiements par carte bancaire | Données de paiement et de facturation | [À COMPLÉTER — entité Stripe applicable et garanties de transfert hors UE le cas échéant ; Stripe est certifié PCI-DSS] |
-| Cloudinary | Hébergement et diffusion des images (couvertures, pages d'épisodes) | Fichiers images (pas de données personnelles de lecteurs) | [À COMPLÉTER — localisation des serveurs / garanties de transfert hors UE le cas échéant] |
-| Google Play (Google LLC) | Traitement des paiements d'abonnement sur Android, le cas échéant | Données de paiement (gérées par Google) | [À COMPLÉTER] |
-| Apple (App Store), le cas échéant | Traitement des paiements d'abonnement sur iOS, le cas échéant | Données de paiement (gérées par Apple) | [À COMPLÉTER] |
-| Hébergeur de l'application et de la base de données | Hébergement du backend et stockage des données | Toutes les données de l'application | [À COMPLÉTER — pistes à l'étude : Render (backend), MongoDB Atlas (base de données). Préciser la région d'hébergement choisie, idéalement dans l'Union européenne.] |
-| IONOS | Hébergement du site toomcomics.com (et éventuellement du panel d'administration) | Selon configuration du site | [À COMPLÉTER] |
+| Stripe | Traitement des paiements par carte bancaire | Données de paiement et de facturation | Stripe est certifié PCI-DSS. Stripe peut traiter des données hors de l'Union européenne (notamment aux États-Unis) ; ce transfert est encadré par les clauses contractuelles types de la Commission européenne, conformément à la documentation RGPD de Stripe. |
+| Cloudinary | Hébergement et diffusion des images (couvertures, pages d'épisodes) | Fichiers images (pas de données personnelles de lecteurs) | Société américaine ; un éventuel transfert hors UE est encadré par les clauses contractuelles types de la Commission européenne. Les fichiers concernés sont des visuels éditoriaux, pas des données personnelles de lecteurs. |
+| Google Play (Google LLC) | Traitement des paiements d'abonnement sur Android, le cas échéant | Données de paiement (gérées par Google) | [À COMPLÉTER une fois l'intégration Google Play Billing réalisée] |
+| Apple (App Store), le cas échéant | Traitement des paiements d'abonnement sur iOS, le cas échéant | Données de paiement (gérées par Apple) | [À COMPLÉTER le cas échéant] |
+| Render | Hébergement du backend applicatif | Toutes les données transitant par l'API | Région Francfort (Allemagne), Union européenne. |
+| MongoDB Atlas | Hébergement de la base de données | Toutes les données de l'application (comptes, abonnements, historique, commentaires) | Région Paris (France), Union européenne. |
+| IONOS | Hébergement du site toomcomics.com | Selon configuration du site | [À COMPLÉTER — voir Article 10 ci-dessous concernant les cookies du site] |
 | Prestataire d'envoi d'email transactionnel | Envoi des emails de réinitialisation de mot de passe | Adresse email | [À COMPLÉTER — aucun prestataire d'emailing n'est intégré à ce jour ; voir la liste de points à trancher en fin de document] |
 
 Lorsqu'un sous-traitant est situé hors de l'Union européenne, Toom veille à ce que le transfert soit encadré par des garanties appropriées (clauses contractuelles types de la Commission européenne ou équivalent).
 
 ## Article 7 — Sécurité des données
 
-Toom met en œuvre des mesures techniques de sécurité, notamment : hachage des mots de passe (bcrypt), jetons d'authentification à durée de vie limitée et révocables, limitation du nombre de tentatives de connexion, chiffrement des échanges (HTTPS) [À COMPLÉTER une fois le certificat de production en place], et accès restreint aux fonctions d'administration.
+Toom met en œuvre des mesures techniques de sécurité, notamment : hachage des mots de passe (bcrypt), jetons d'authentification à durée de vie limitée et révocables (avec une durée réduite pour les comptes administrateurs), limitation du nombre de tentatives de connexion, chiffrement de l'ensemble des échanges (HTTPS), stockage de la session d'administration dans un cookie inaccessible aux scripts (HttpOnly), et accès restreint aux fonctions d'administration.
 
 En cas de violation de données à caractère personnel présentant un risque pour vos droits et libertés, Toom s'engage à notifier la Commission Nationale de l'Informatique et des Libertés (CNIL) dans un délai de 72 heures après en avoir eu connaissance, conformément à l'article 33 du RGPD, et à vous en informer directement lorsque cette violation présente un risque élevé pour vos droits et libertés, conformément à l'article 34 du RGPD.
 
@@ -314,9 +315,9 @@ Le Service, notamment la collection jeunesse, peut être utilisé par des mineur
 
 ## Article 10 — Cookies et technologies similaires
 
-L'application mobile et le panel d'administration n'utilisent pas de cookies publicitaires ou de suivi tiers ; ils utilisent uniquement un stockage technique local (sur l'appareil ou le navigateur) pour conserver votre session de connexion, indispensable au fonctionnement du Service.
+L'application mobile n'utilise pas de cookies publicitaires ou de suivi tiers ; elle utilise uniquement un stockage technique local sur l'appareil pour conserver votre session de connexion, indispensable au fonctionnement du Service. Le panel d'administration utilise un cookie strictement technique et nécessaire (session administrateur), inaccessible aux scripts et non utilisé à des fins de suivi.
 
-[À COMPLÉTER : préciser les cookies éventuellement utilisés par le site institutionnel toomcomics.com, qui n'entre pas dans le périmètre de l'application analysée pour la rédaction de ce document.]
+Le site institutionnel toomcomics.com peut utiliser des cookies strictement nécessaires à son fonctionnement (par exemple la session technique de son outil de gestion de contenu). [À COMPLÉTER : si des cookies de mesure d'audience ou publicitaires sont ajoutés sur toomcomics.com, un bandeau de consentement conforme à la réglementation (recommandation CNIL) doit être mis en place sur le site, indépendamment du présent document, et la présente section doit être mise à jour en conséquence.]
 
 ## Article 11 — Modification de la politique de confidentialité
 
@@ -336,13 +337,13 @@ Toom peut modifier la présente politique pour refléter une évolution du Servi
 5. Ajouter, dans le parcours d'achat, une case ou mention distincte recueillant l'accord exprès de l'utilisateur au démarrage immédiat du service et sa renonciation expresse au droit de rétractation (Article 7 des CGV) — sans cela, l'exception légale au droit de rétractation de 14 jours est fragile juridiquement.
 6. Décider si un mécanisme de vérification d'âge / consentement parental sera implémenté pour les mineurs de moins de 15 ans (aujourd'hui inexistant techniquement).
 7. Mettre en place un vrai service d'envoi d'email (actuellement, le code de réinitialisation de mot de passe est seulement journalisé côté serveur, aucun email n'est réellement envoyé à l'utilisateur).
-8. Choisir et renseigner l'hébergeur définitif du backend et de la base de données (Render / MongoDB Atlas ou autre), et vérifier si possible une localisation UE pour limiter les transferts hors UE.
-9. Vérifier/compléter les clauses contractuelles de transfert de données avec Stripe et Cloudinary si leurs traitements ont lieu hors UE.
+8. ~~Choisir et renseigner l'hébergeur définitif du backend et de la base de données~~ — **fait** : Render (Francfort, UE) et MongoDB Atlas (Paris, UE), voir Article 6.
+9. Vérifier/compléter les clauses contractuelles de transfert de données avec Stripe et Cloudinary — une formulation standard (clauses contractuelles types) a été ajoutée à l'Article 6 ; à faire confirmer par les documents RGPD officiels de chaque prestataire si une validation formelle est nécessaire.
 10. Décider si un chemin de résiliation d'abonnement doit aussi exister sur le site toomcomics.com (obligation légale d'une résiliation aussi simple que la souscription, quel que soit le canal utilisé pour souscrire).
 11. Si l'intégration Google Play Billing (Android) ou Apple In-App Purchase (iOS) est confirmée, revoir les Articles 3.2/3.3 des CGV une fois le comportement réel implémenté et testé.
-12. Définir une politique de rétention/purge des journaux techniques serveur (aucune aujourd'hui).
+12. ~~Définir une politique de rétention/purge des journaux techniques serveur~~ — **fait** : 90 jours (politique cible, voir Article 4), purge automatisée à mettre en œuvre techniquement.
 
 **Site web**
-13. Préciser les cookies réellement déposés par toomcomics.com (hébergé chez IONOS, hors du périmètre de code analysé ici) pour compléter l'Article 10 de la politique de confidentialité.
+13. Confirmer les cookies réellement déposés par toomcomics.com (hébergé chez IONOS, hors du périmètre de code analysé ici) : une formulation prudente par défaut a été ajoutée à l'Article 10 de la politique de confidentialité, à ajuster une fois vérifié (bandeau de consentement nécessaire si un outil de mesure d'audience ou publicitaire y est utilisé).
 14. Mettre en place, dans l'interface des commentaires, un mécanisme de signalement de contenu illicite intégré à l'application (actuellement, seul un signalement par email est proposé — voir Article 10 des CGU).
 15. Décider si une page « Mentions légales » distincte doit être publiée sur le site toomcomics.com en complément des présents documents : les informations obligatoires au titre de l'article 6-III de la LCEN (identité de l'éditeur, hébergeur, directeur de publication) figurent déjà dans l'en-tête de ce document et dans l'Article 1 des CGU, mais une page dédiée et facilement accessible sur le site est l'usage courant et peut être exigée indépendamment des CGU.
