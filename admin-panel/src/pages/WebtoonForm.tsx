@@ -42,9 +42,14 @@ export const WebtoonForm: React.FC = () => {
   const updateWebtoon = useUpdateWebtoon();
   const saving = createWebtoon.isPending || updateWebtoon.isPending;
 
-  useEffect(() => {
+  // Seed the form once the webtoon being edited has loaded. Adjusting
+  // state during render (not inside an Effect) when the loaded id changes
+  // is React's own recommended escape hatch for this - see
+  // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  const [loadedWebtoonId, setLoadedWebtoonId] = useState<string | undefined>(undefined);
+  if (webtoonQuery.data && webtoonQuery.data.id !== loadedWebtoonId) {
     const webtoon = webtoonQuery.data;
-    if (!webtoon) return;
+    setLoadedWebtoonId(webtoon.id);
     setForm({
       title: webtoon.title,
       author: webtoon.author,
@@ -58,14 +63,14 @@ export const WebtoonForm: React.FC = () => {
       book_purchase_url: webtoon.book_purchase_url ?? '',
       book_purchase_button_text: webtoon.book_purchase_button_text ?? '',
     });
-  }, [webtoonQuery.data]);
+  }
 
   useEffect(() => {
     if (webtoonQuery.isError) {
       toast.error('Webtoon non trouvé');
       navigate('/webtoons');
     }
-  }, [webtoonQuery.isError]);
+  }, [webtoonQuery.isError, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

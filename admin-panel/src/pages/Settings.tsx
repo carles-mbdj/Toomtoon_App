@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { authApi } from '../api/services';
 import { getErrorMessage } from '../utils/errors';
 import { User, Shield, Palette, X, Save } from 'lucide-react';

@@ -52,6 +52,35 @@ const IMAGE_WIDTHS = [
   { label: '100%', value: '100%' },
 ];
 
+// Doesn't close over anything from RichTextEditor (onClick/isActive/
+// children/title all come in as props), so it's declared at module scope
+// instead of being redefined - and its internal state (none here, but in
+// general) reset - on every RichTextEditor render.
+const ToolbarButton = ({
+  onClick,
+  isActive = false,
+  children,
+  title
+}: {
+  onClick: () => void;
+  isActive?: boolean;
+  children: React.ReactNode;
+  title?: string;
+}) => (
+  <button
+    type="button"
+    onClick={onClick}
+    title={title}
+    className={`p-2 rounded-lg transition-colors ${
+      isActive
+        ? 'bg-[var(--primary)] text-white'
+        : 'hover:bg-[var(--surface-light)] text-[var(--text-secondary)]'
+    }`}
+  >
+    {children}
+  </button>
+);
+
 export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   value,
   onChange
@@ -102,31 +131,6 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       editor.chain().focus().setLink({ href: url }).run();
     }
   };
-
-  const ToolbarButton = ({ 
-    onClick, 
-    isActive = false, 
-    children,
-    title
-  }: { 
-    onClick: () => void; 
-    isActive?: boolean; 
-    children: React.ReactNode;
-    title?: string;
-  }) => (
-    <button
-      type="button"
-      onClick={onClick}
-      title={title}
-      className={`p-2 rounded-lg transition-colors ${
-        isActive 
-          ? 'bg-[var(--primary)] text-white' 
-          : 'hover:bg-[var(--surface-light)] text-[var(--text-secondary)]'
-      }`}
-    >
-      {children}
-    </button>
-  );
 
   return (
     <div className="border border-[var(--border)] rounded-xl overflow-hidden">

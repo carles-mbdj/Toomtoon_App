@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 import { getErrorMessage } from '../utils/errors';
@@ -34,22 +34,27 @@ export const EpisodeForm: React.FC = () => {
   const updateEpisode = useUpdateEpisode();
   const saving = createEpisode.isPending || updateEpisode.isPending;
 
-  useEffect(() => {
+  // Adjusting state during render (not inside an Effect) when the loaded
+  // data changes is React's own recommended escape hatch for this - see
+  // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  const [loadedEpisodeId, setLoadedEpisodeId] = useState<string | undefined>(undefined);
+  if (episodeQuery.data && episodeQuery.data.id !== loadedEpisodeId) {
     const episode = episodeQuery.data;
-    if (!episode) return;
+    setLoadedEpisodeId(episode.id);
     setForm({
       title: episode.title,
       number: episode.number,
       is_free: episode.is_free,
       pages: episode.pages || [],
     });
-  }, [episodeQuery.data]);
+  }
 
-  useEffect(() => {
-    if (isEditing || !episodesListQuery.data) return;
+  const [defaultedFromCount, setDefaultedFromCount] = useState<number | undefined>(undefined);
+  if (!isEditing && episodesListQuery.data && episodesListQuery.data.length !== defaultedFromCount) {
     const nextNumber = episodesListQuery.data.length + 1;
+    setDefaultedFromCount(episodesListQuery.data.length);
     setForm((prev) => ({ ...prev, number: nextNumber, title: `Épisode ${nextNumber}` }));
-  }, [isEditing, episodesListQuery.data]);
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

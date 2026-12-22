@@ -35,16 +35,21 @@ export const ArticleForm: React.FC = () => {
   const updateArticle = useUpdateArticle();
   const saving = createArticle.isPending || updateArticle.isPending;
 
-  useEffect(() => {
-    if (articleQuery.data) setForm(articleQuery.data);
-  }, [articleQuery.data]);
+  // Adjusting state during render (not inside an Effect) when the loaded
+  // data changes is React's own recommended escape hatch for this - see
+  // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  const [loadedArticleId, setLoadedArticleId] = useState<string | undefined>(undefined);
+  if (articleQuery.data && articleQuery.data.id !== loadedArticleId) {
+    setLoadedArticleId(articleQuery.data.id);
+    setForm(articleQuery.data);
+  }
 
   useEffect(() => {
     if (articleQuery.isError) {
       toast.error('Article non trouvé');
       navigate('/articles');
     }
-  }, [articleQuery.isError]);
+  }, [articleQuery.isError, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
