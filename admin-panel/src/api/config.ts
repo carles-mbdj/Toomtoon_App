@@ -12,11 +12,18 @@ const api = axios.create({
   withCredentials: true,
 });
 
+// Every authenticated call counts as activity, so the idle-session timeout
+// (see AuthContext) only fires after a real period of inaction.
+export function markActivity(): void {
+  localStorage.setItem('admin_last_activity', String(Date.now()));
+}
+
 // Add auth token to requests
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('admin_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+    markActivity();
   }
   return config;
 });
@@ -24,6 +31,7 @@ api.interceptors.request.use((config) => {
 function clearSessionAndRedirect() {
   localStorage.removeItem('admin_token');
   localStorage.removeItem('admin_refresh_token');
+  localStorage.removeItem('admin_last_activity');
   window.location.href = '/api/admin/login';
 }
 
@@ -62,6 +70,14 @@ api.interceptors.response.use(
     const { response, config } = error;
     const requestConfig = config as RetryableRequestConfig | undefined;
     if (!response || !requestConfig) return Promise.reject(error);
+
+    // The login call's own 401 (wrong email/password) is not a session
+    // expiry - it must reach Login.tsx's catch block so the error toast
+    // can show, instead of being swallowed by a redirect to the very page
+    // the admin is already on.
+    if (requestConfig.url === '/admin/login') {
+      return Promise.reject(error);
+    }
 
     if (response.status === 401 && !requestConfig._retried) {
       requestConfig._retried = true;

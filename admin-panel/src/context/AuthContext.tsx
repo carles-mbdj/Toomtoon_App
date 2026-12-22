@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { authApi } from '../api/services';
+import { markActivity } from '../api/config';
+
+// After this long with no authenticated request, the admin is signed out
+// client-side even if the refresh token itself is still valid - an admin
+// panel left open and unattended shouldn't stay signed in indefinitely.
+const SESSION_IDLE_LIMIT_MS = 3 * 60 * 60 * 1000; // 3 hours
+const IDLE_CHECK_INTERVAL_MS = 60 * 1000;
 
 interface User {
   id: string;
@@ -43,11 +50,28 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     checkAuth();
   }, [token]);
 
+  // Idle session timeout: independent of the refresh token's own 30-day
+  // lifetime, so an admin panel left open/unattended still gets signed out.
+  useEffect(() => {
+    if (!token) return;
+
+    const checkIdle = () => {
+      const lastActivity = Number(localStorage.getItem('admin_last_activity')) || 0;
+      if (Date.now() - lastActivity > SESSION_IDLE_LIMIT_MS) {
+        logout();
+      }
+    };
+    const interval = setInterval(checkIdle, IDLE_CHECK_INTERVAL_MS);
+    checkIdle();
+    return () => clearInterval(interval);
+  }, [token]);
+
   const login = async (email: string, password: string) => {
     const response = await authApi.login(email, password);
     const { token, refresh_token, ...userData } = response.data;
     localStorage.setItem('admin_token', token);
     localStorage.setItem('admin_refresh_token', refresh_token);
+    markActivity();
     setToken(token);
     setUser(userData);
   };
@@ -61,6 +85,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
     localStorage.removeItem('admin_token');
     localStorage.removeItem('admin_refresh_token');
+    localStorage.removeItem('admin_last_activity');
     setToken(null);
     setUser(null);
   };

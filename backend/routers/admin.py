@@ -63,7 +63,9 @@ async def admin_login(request: Request, credentials: UserLogin):
     # Check database for admin user
     user = await config.db.users.find_one({"email": credentials.email, "is_admin": True})
     if not user or not await verify_and_migrate_password(credentials.password, user):
-        raise HTTPException(status_code=401, detail="Identifiants administrateur invalides")
+        # Same wording as the regular user login (auth.py) - deliberately
+        # doesn't say which of the two is wrong.
+        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect")
 
     token, refresh_token = await issue_tokens(user["id"], user["email"], True)
     return {

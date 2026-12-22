@@ -14,6 +14,18 @@ async def test_admin_login_wrong_password_rejected(client, admin_token):
         json={"email": config.ADMIN_EMAIL, "password": "not-the-password"},
     )
     assert response.status_code == 401
+    # Deliberately vague - must not reveal whether the email or the
+    # password is the one that's wrong.
+    assert response.json()["detail"] == "Email ou mot de passe incorrect"
+
+
+async def test_admin_login_wrong_email_rejected(client):
+    response = await client.post(
+        "/api/admin/login",
+        json={"email": "not-an-admin@example.com", "password": "whatever"},
+    )
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Email ou mot de passe incorrect"
 
 
 async def test_admin_stats_requires_admin(client, user_headers):

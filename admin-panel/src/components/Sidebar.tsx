@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -39,8 +39,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
   const { logout, user } = useAuth();
   const { toggleTheme, isDark } = useTheme();
   const navigate = useNavigate();
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [profileMenuOpen]);
 
   const handleLogout = () => {
+    setProfileMenuOpen(false);
     logout();
     navigate('/login');
   };
@@ -83,7 +97,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 min-h-0 overflow-y-auto p-4 space-y-1">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -115,28 +129,37 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, setIsOpen }) => {
             <span className="font-medium">{isDark ? 'Thème clair' : 'Thème sombre'}</span>
           </button>
 
-          <div className="flex items-center gap-3 mb-4 px-4">
-            <div className="w-10 h-10 bg-[var(--primary)] rounded-full flex items-center justify-center">
-              <span className="text-white font-semibold">
-                {user?.username?.charAt(0).toUpperCase() || 'A'}
-              </span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-[var(--text)] truncate">
-                {user?.username || 'Admin'}
-              </p>
-              <p className="text-xs text-[var(--text-muted)] truncate">
-                {user?.email}
-              </p>
-            </div>
+          <div className="relative" ref={profileMenuRef}>
+            {profileMenuOpen && (
+              <div className="absolute bottom-full left-0 right-0 mb-2 bg-[var(--surface-light)] border border-[var(--border)] rounded-xl overflow-hidden shadow-lg">
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-[var(--error)] hover:bg-red-500/10 transition-all"
+                >
+                  <LogOut size={20} />
+                  <span className="font-medium">Se déconnecter</span>
+                </button>
+              </div>
+            )}
+            <button
+              onClick={() => setProfileMenuOpen((open) => !open)}
+              className="w-full flex items-center gap-3 px-4 py-2 rounded-xl hover:bg-[var(--surface-light)] transition-all"
+            >
+              <div className="w-10 h-10 bg-[var(--primary)] rounded-full flex items-center justify-center shrink-0">
+                <span className="text-white font-semibold">
+                  {user?.username?.charAt(0).toUpperCase() || 'A'}
+                </span>
+              </div>
+              <div className="flex-1 min-w-0 text-left">
+                <p className="text-sm font-medium text-[var(--text)] truncate">
+                  {user?.username || 'Admin'}
+                </p>
+                <p className="text-xs text-[var(--text-muted)] truncate">
+                  {user?.email}
+                </p>
+              </div>
+            </button>
           </div>
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-[var(--error)] hover:bg-red-500/10 transition-all"
-          >
-            <LogOut size={20} />
-            <span className="font-medium">Déconnexion</span>
-          </button>
         </div>
       </aside>
     </>
