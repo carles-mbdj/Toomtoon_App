@@ -73,13 +73,12 @@ if config.ADMIN_DIR.exists():
 # Include the router in the main app
 app.include_router(api_router)
 
-# Get allowed origins from environment or use restrictive defaults
+# Get allowed origins from environment or use restrictive defaults.
+# Only browser-based clients are affected by CORS - the mobile app and
+# admin panel (served same-origin by this backend) don't need an entry here.
 ALLOWED_ORIGINS = os.environ.get('ALLOWED_ORIGINS', '').split(',')
 if not ALLOWED_ORIGINS or ALLOWED_ORIGINS == ['']:
-    # In development, allow the preview URL
     ALLOWED_ORIGINS = [
-        "https://african-webtoons.preview.emergentagent.com",
-        "http://localhost:3000",
         "http://localhost:8001",
         "http://localhost:8081",
     ]

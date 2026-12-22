@@ -23,7 +23,6 @@ import { useAuthStore } from '../src/store/authStore';
 import { getErrorMessage } from '../src/utils/errors';
 import { formatPrice } from '../src/utils/currency';
 import { useSubscriptionPlans } from '../src/hooks/queries';
-import Constants from 'expo-constants';
 
 export default function PaymentScreen() {
   const { planId } = useLocalSearchParams<{ planId: string }>();
@@ -100,8 +99,7 @@ export default function PaymentScreen() {
 
     try {
       // Get base URL for success/cancel redirects
-      const baseUrl = Constants.expoConfig?.extra?.EXPO_PUBLIC_BACKEND_URL ||
-                      'https://african-webtoons.preview.emergentagent.com';
+      const baseUrl = process.env.EXPO_PUBLIC_BACKEND_URL || '';
 
       const successUrl = `${baseUrl}/payment-success`;
       const cancelUrl = `${baseUrl}/payment-cancel`;
