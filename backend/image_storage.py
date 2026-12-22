@@ -35,6 +35,6 @@ async def upload_image(data: str, folder: str) -> str:
     # cloudinary.uploader.upload is a blocking network call; run it off
     # the event loop so one slow upload doesn't stall every other request.
     result = await asyncio.to_thread(
-        cloudinary.uploader.upload, data, folder=f"toomtoon/{folder}"
+        cloudinary.uploader.upload, data, folder=f"{config.CLOUDINARY_BASE_FOLDER}/{folder}"
     )
     return result["secure_url"]

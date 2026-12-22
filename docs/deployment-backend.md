@@ -44,6 +44,15 @@ Une fois l'URL Render connue :
   - Utiliser `eas env:create` pour stocker la variable côté EAS (recommandé si on veut éviter de la committer).
 - C'est une étape séparée du blocant « build EAS preview/production » déjà identifié — à faire au moment de ce build, pas forcément maintenant.
 
+## Séparation dev / prod
+
+Le `.env` local et Render pointent vers le **même** cluster Atlas (pas besoin d'un second cluster pour l'instant), mais sont isolés l'un de l'autre :
+
+- **`DB_NAME`** : `toomtoon_dev` en local, `toomtoon_db` sur Render (fixé dans `render.yaml`). Deux bases distinctes dans le même cluster, aucune collision possible.
+- **`CLOUDINARY_FOLDER_PREFIX`** : `toomtoon-dev` en local (ajouté à `backend/.env`, non versionné), absent sur Render → la prod garde le dossier par défaut `toomtoon/` (voir `backend/image_storage.py` et `backend/config.py:CLOUDINARY_BASE_FOLDER`). Même compte Cloudinary, dossiers séparés.
+
+Si un jour le volume ou le risque justifie plus d'isolation, on pourra passer à un cluster Atlas et/ou un compte Cloudinary séparés sans changer le code — il suffit de pointer `MONGO_URL`/`CLOUDINARY_*` ailleurs.
+
 ## Ce qui reste un choix business (pas technique)
 
 - Le plan Render payant ou gratuit (le plan gratuit met le service en veille après inactivité, ce qui ajoute une latence au premier appel — à éviter pour une app en prod avec de vrais utilisateurs).
